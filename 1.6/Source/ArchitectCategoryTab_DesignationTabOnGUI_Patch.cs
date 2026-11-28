@@ -27,6 +27,23 @@ namespace BetterArchitect
         public static MaterialInfo selectedMaterial;
         private static List<DesignatorCategoryData> cachedRawDesignatorData = null;
         private static DesignationCategoryDef cachedRawDesignatorDataFor = null;
+
+        // Cached floor designator lists — rebuilt only when cachedRawDesignatorDataFor changes.
+        // The set of floor types in the menu never changes mid-session, so this is safe to hold
+        // until the broader designator cache is invalidated (research, map change, etc.).
+        private static List<Designator> cachedFloorSpecificDesignators = null;
+        private static List<Designator> cachedFloorOrderDesignators = null;
+        private static DesignationCategoryDef cachedFloorDesignatorsFor = null;
+
+        // Cached material map and sorted list — rebuilt when floor designators change OR when
+        // enough ticks have passed for map resource availability to have meaningfully changed.
+        // 250 ticks (~4 seconds) matches the granularity of RimWorld's rare-tick events.
+        private static Dictionary<MaterialInfo, List<Designator>> cachedFloorsByMaterial = null;
+        private static List<MaterialInfo> cachedFloorMaterials = null;
+        private static DesignationCategoryDef cachedMaterialsFor = null;
+        private static int cachedMaterialsTick = -1;
+        private const int MaterialCacheTickInterval = 250;
+
         public const float EditToolbarHeight = 28f;
         private const float EditToolbarVerticalPadding = 4f;
         private const float EditToolbarReservedHeight = EditToolbarHeight + EditToolbarVerticalPadding;
@@ -34,6 +51,13 @@ namespace BetterArchitect
         {
             cachedRawDesignatorData = null;
             cachedRawDesignatorDataFor = null;
+            cachedFloorSpecificDesignators = null;
+            cachedFloorOrderDesignators = null;
+            cachedFloorDesignatorsFor = null;
+            cachedFloorsByMaterial = null;
+            cachedFloorMaterials = null;
+            cachedMaterialsFor = null;
+            cachedMaterialsTick = -1;
         }
 
         internal static void InvalidateResearchSensitiveCaches()
@@ -231,6 +255,14 @@ namespace BetterArchitect
             lastSubCategory = newSubCategory;
         }
 
+        private static float measuredMenuHeight;
+        private static float requiredMenuHeight;
+
+        private static void ReportRequiredMenuHeight(float height)
+        {
+            if (height > requiredMenuHeight) requiredMenuHeight = height;
+        }
+
         private static void DrawBetterArchitectMenu(ArchitectCategoryTab tab)
         {
             if (Find.DesignatorManager.SelectedDesignator != null)
@@ -238,12 +270,18 @@ namespace BetterArchitect
                 Find.DesignatorManager.SelectedDesignator.DoExtraGuiControls(ExtensionMethods.LeftUIEdge, (float)(UI.screenHeight - 35) - ((MainTabWindow_Architect)MainButtonDefOf.Architect.TabWindow).WinHeight - 270f);
             }
             var menuHeight = BetterArchitectSettings.menuHeight;
+            if (BetterArchitectSettings.fillBottomUp && measuredMenuHeight > 0f)
+            {
+                menuHeight = Mathf.Clamp(measuredMenuHeight, 120f, menuHeight);
+            }
+            requiredMenuHeight = 0f;
             var leftWidth = 200f;
             var ordersWidth = 175f;
             var gizmoSize = 75f;
             var gizmoSpacing = 5f;
             var availableWidth = ExtensionMethods.UIWidth - 195f - (((MainTabWindow_Architect)MainButtonDefOf.Architect.TabWindow).RequestedTabSize.x + 10f) - leftWidth - ordersWidth;
-            var gizmosPerRow = Mathf.Max(1, Mathf.FloorToInt(availableWidth / (gizmoSize + gizmoSpacing)));
+            var maxGizmosPerRow = Mathf.Max(1, Mathf.FloorToInt(availableWidth / (gizmoSize + gizmoSpacing)));
+            var gizmosPerRow = ArchitectMenuResize.ResolveColumns(maxGizmosPerRow);
             var gridWidth = gizmosPerRow * (gizmoSize + gizmoSpacing) + gizmoSpacing + 11;
             var mainRect = new Rect(
                 ((MainTabWindow_Architect)MainButtonDefOf.Architect.TabWindow).RequestedTabSize.x + 10f + ExtensionMethods.LeftUIEdge,
@@ -253,6 +291,7 @@ namespace BetterArchitect
             var leftRect = new Rect(mainRect.x, mainRect.y + 20f, leftWidth, mainRect.height - 30f);
             var gridRect = new Rect(leftRect.xMax, mainRect.y, gridWidth, mainRect.height);
             var ordersRect = new Rect(gridRect.xMax, mainRect.y + 30f, ordersWidth, mainRect.height - 30f);
+            ArchitectMenuResize.HandleInput(mainRect, leftWidth, ordersWidth, gizmoSize + gizmoSpacing, maxGizmosPerRow);
             var newColor = new Color(Color.white.r, Color.white.g, Color.white.b, 1f - BetterArchitectSettings.backgroundAlpha);
             Widgets.DrawWindowBackground(mainRect, newColor);
             if (cachedRawDesignatorData == null || cachedRawDesignatorDataFor != tab.def)
@@ -279,48 +318,65 @@ namespace BetterArchitect
             if (tab.def == DesignationCategoryDefOf.Floors && BetterArchitectSettings.useSpecialFloorsTab)
             {
                 Designator_Build_ProcessInput_Transpiler.shouldSkipFloatMenu = true;
-                var floorSpecificDesignators = new List<Designator>();
-                var orderSpecificDesignators = new List<Designator>();
 
-                var rawFloorDesignators = new List<Designator>();
-                var floorsCatData = designatorDataList.FirstOrDefault(d => d.def == DesignationCategoryDefOf.Floors);
-                if (floorsCatData != null)
+                // Rebuild the floor designator lists only when the underlying designator data
+                // has changed. Previously this ran unconditionally every frame, calling
+                // GetUniqueDesignators (O(n²) via GroupsWith) and Except (O(n×m)) on the full
+                // cross-category floor list each time.
+                if (cachedFloorDesignatorsFor != cachedRawDesignatorDataFor)
                 {
-                    rawFloorDesignators.AddRange(floorsCatData.allDesignators);
-                }
-                
-                foreach (DesignatorCategoryData designatorCategoryData in designatorDataList)
-                {
-                    if (designatorCategoryData.def == DesignationCategoryDefOf.Floors) continue;
-                    rawFloorDesignators.AddRange(designatorCategoryData.allDesignators.Except(designatorCategoryData.orders));
-                }
+                    var floorSpecificDesignators = new List<Designator>();
+                    var orderSpecificDesignators = new List<Designator>();
 
-                var uniqueFloorDesignators = GetUniqueDesignators(rawFloorDesignators);
-
-                foreach (var designator in uniqueFloorDesignators)
-                {
-                    if (designator is Designator_Dropdown dropdown)
+                    var rawFloorDesignators = new List<Designator>();
+                    var floorsCatData = designatorDataList.FirstOrDefault(d => d.def == DesignationCategoryDefOf.Floors);
+                    if (floorsCatData != null)
                     {
-                        if (dropdown.Elements.OfType<Designator_Place>().Any(x => x.PlacingDef.designatorDropdown?.includeEyeDropperTool == true))
+                        rawFloorDesignators.AddRange(floorsCatData.allDesignators);
+                    }
+
+                    var ordersSet = new HashSet<Designator>();
+                    foreach (DesignatorCategoryData designatorCategoryData in designatorDataList)
+                    {
+                        if (designatorCategoryData.def == DesignationCategoryDefOf.Floors) continue;
+                        ordersSet.Clear();
+                        ordersSet.UnionWith(designatorCategoryData.orders);
+                        foreach (var d in designatorCategoryData.allDesignators)
+                            if (!ordersSet.Contains(d)) rawFloorDesignators.Add(d);
+                    }
+
+                    var uniqueFloorDesignators = GetUniqueDesignators(rawFloorDesignators);
+
+                    foreach (var designator in uniqueFloorDesignators)
+                    {
+                        if (designator is Designator_Dropdown dropdown)
                         {
-                            floorSpecificDesignators.Add(dropdown);
+                            if (dropdown.Elements.OfType<Designator_Place>().Any(x => x.PlacingDef.designatorDropdown?.includeEyeDropperTool == true))
+                            {
+                                floorSpecificDesignators.Add(dropdown);
+                            }
+                            else
+                            {
+                                floorSpecificDesignators.AddRange(dropdown.Elements.OfType<Designator_Build>());
+                            }
+                        }
+                        else if (designator is Designator_Build || designator is Designator_Place)
+                        {
+                            floorSpecificDesignators.Add(designator);
                         }
                         else
                         {
-                            floorSpecificDesignators.AddRange(dropdown.Elements.OfType<Designator_Build>());
+                            orderSpecificDesignators.Add(designator);
                         }
                     }
-                    else if (designator is Designator_Build || designator is Designator_Place)
-                    {
-                        floorSpecificDesignators.Add(designator);
-                    }
-                    else
-                    {
-                        orderSpecificDesignators.Add(designator);
-                    }
+
+                    cachedFloorSpecificDesignators = floorSpecificDesignators;
+                    cachedFloorOrderDesignators = orderSpecificDesignators;
+                    cachedFloorDesignatorsFor = cachedRawDesignatorDataFor;
                 }
-                orderDesignators = orderSpecificDesignators;
-                designatorsToDisplay = DrawMaterialListForFloors(leftRect, floorSpecificDesignators);
+
+                orderDesignators = cachedFloorOrderDesignators;
+                designatorsToDisplay = DrawMaterialListForFloors(leftRect, cachedFloorSpecificDesignators);
                 category = tab.def;
             }
             else
@@ -356,7 +412,9 @@ namespace BetterArchitect
             var orderGizmo = DrawOrdersPanel(ordersRect, orderDesignators, category);
             if (orderGizmo != null) mouseoverGizmo = orderGizmo;
             DoInfoBox(mouseoverGizmo ?? Find.DesignatorManager.SelectedDesignator);
+            ArchitectMenuResize.Draw();
             if (Event.current.type == EventType.MouseDown && Mouse.IsOver(mainRect)) Event.current.Use();
+            measuredMenuHeight = requiredMenuHeight;
         }
 
         private static DesignationCategoryDef HandleCategorySelection(Rect rect, DesignationCategoryDef mainCat, List<DesignatorCategoryData> designatorDataList)
@@ -453,11 +511,11 @@ namespace BetterArchitect
 
                 shouldHideMoreCategory = subCategoriesHaveBuildings && !mainCategoryHasDesignators;
             }
-            if (shouldHideMoreCategory) allCategories.Remove(mainCat);
             var displayCategories = new List<DesignationCategoryDef>();
             displayCategories.AddRange(filteredSubCategories);
             if (!shouldHideMoreCategory) displayCategories.Add(mainCat);
-            if (currentSelection == null || !allCategories.Contains(currentSelection))
+            // Only a listed section can stay selected: one with nothing visible to build is left out of the list.
+            if (currentSelection == null || !displayCategories.Contains(currentSelection))
             {
                 // Proxy defs are recreated on cache invalidation, so the stored reference may be stale.
                 // Try to re-resolve by defName before falling back to the default first category.
@@ -484,6 +542,9 @@ namespace BetterArchitect
             
             var outRect = rect.ContractedBy(10f);
             var viewRect = new Rect(0, 0, outRect.width - 16f, GetCategoryViewHeight(displayCategories.Count));
+            var bottomUp = BetterArchitectSettings.fillBottomUp && !isEditModeEnabled;
+            ReportRequiredMenuHeight(viewRect.height + 50f);
+            outRect = AnchorToBottom(outRect, viewRect.height, bottomUp);
             HandleScrollBar(outRect, viewRect, ref leftPanelScrollPosition);
 
             if (isEditModeEnabled)
@@ -494,8 +555,9 @@ namespace BetterArchitect
             Widgets.BeginScrollView(outRect, ref leftPanelScrollPosition, viewRect);
             float curY = 0;
 
-            foreach (var cat in displayCategories)
+            for (int catIndex = 0; catIndex < displayCategories.Count; catIndex++)
             {
+                var cat = displayCategories[bottomUp ? displayCategories.Count - 1 - catIndex : catIndex];
                 var rowRect = new Rect(0, curY, viewRect.width, 36);
                 bool isSelected = currentSelection == cat;
                 bool categoryHasSearchMatches = false;
@@ -554,20 +616,39 @@ namespace BetterArchitect
 
         private static List<Designator> DrawMaterialListForFloors(Rect rect, List<Designator> allFloorDesignators)
         {
-            var floorsByMaterial = new Dictionary<MaterialInfo, List<Designator>>();
-            var freeKey = new MaterialInfo("BA.Free".Translate(), Assets.FreeIcon, Color.white, null);
-            foreach (var designator in allFloorDesignators) PopulateMaterials(floorsByMaterial, freeKey, designator);
-            var materials = floorsByMaterial.Keys
-                .OrderBy(m => m.def == null ? 5 : (m.def.stuffProps?.categories?.Contains(StuffCategoryDefOf.Woody) == true ? 1 : (m.def.stuffProps?.categories?.Contains(StuffCategoryDefOf.Metallic) == true ? 2 : (m.def.stuffProps?.categories?.Contains(StuffCategoryDefOf.Stony) == true ? 3 : 4))))
-                .ThenByDescending(m => m.def?.stuffProps?.commonality ?? float.PositiveInfinity).ThenBy(m => m.def?.BaseMarketValue ?? 0).ToList();
+            // Rebuild the material map only when the floor designator set has changed OR when
+            // the tick bucket advances (~4 s), so listerThings availability stays roughly current.
+            // Previously this rebuilt the full dictionary every frame, calling
+            // PopulateMaterials -> GetFloorCosts -> DefDatabase.AllDefs scan + listerThings.ThingsOfDef
+            // for every material of every floor designator on every frame.
+            int tickBucket = GenTicks.TicksGame / MaterialCacheTickInterval;
+            if (cachedFloorsByMaterial == null
+                || cachedMaterialsFor != cachedFloorDesignatorsFor
+                || cachedMaterialsTick != tickBucket)
+            {
+                var floorsByMaterial = new Dictionary<MaterialInfo, List<Designator>>();
+                var freeKey = new MaterialInfo("BA.Free".Translate(), Assets.FreeIcon, Color.white, null);
+                foreach (var designator in allFloorDesignators) PopulateMaterials(floorsByMaterial, freeKey, designator);
+                cachedFloorsByMaterial = floorsByMaterial;
+                cachedFloorMaterials = floorsByMaterial.Keys
+                    .OrderBy(m => m.def == null ? 5 : (m.def.stuffProps?.categories?.Contains(StuffCategoryDefOf.Woody) == true ? 1 : (m.def.stuffProps?.categories?.Contains(StuffCategoryDefOf.Metallic) == true ? 2 : (m.def.stuffProps?.categories?.Contains(StuffCategoryDefOf.Stony) == true ? 3 : 4))))
+                    .ThenByDescending(m => m.def?.stuffProps?.commonality ?? float.PositiveInfinity).ThenBy(m => m.def?.BaseMarketValue ?? 0).ToList();
+                cachedMaterialsFor = cachedFloorDesignatorsFor;
+                cachedMaterialsTick = tickBucket;
+            }
+            var materials = cachedFloorMaterials;
             if ((selectedMaterial == null || !materials.Contains(selectedMaterial)) && materials.Any()) selectedMaterial = materials.First();
             var outRect = rect.ContractedBy(10f);
             var viewRect = new Rect(0, 0, outRect.width - 16f, GetCategoryViewHeight(materials.Count));
+            var bottomUp = BetterArchitectSettings.fillBottomUp;
+            ReportRequiredMenuHeight(viewRect.height + 50f);
+            outRect = AnchorToBottom(outRect, viewRect.height, bottomUp);
             HandleScrollBar(outRect, viewRect, ref leftPanelScrollPosition);
             Widgets.BeginScrollView(outRect, ref leftPanelScrollPosition, viewRect);
             float curY = 0;
-            foreach (var material in materials)
+            for (int materialIndex = 0; materialIndex < materials.Count; materialIndex++)
             {
+                var material = materials[bottomUp ? materials.Count - 1 - materialIndex : materialIndex];
                 var rowRect = new Rect(0, curY, viewRect.width, 36);
                 bool materialMatchesSearch = false;
                 if (currentArchitectCategoryTab?.quickSearchFilter?.Active == true)
@@ -594,7 +675,7 @@ namespace BetterArchitect
                 curY += rowRect.height + 5;
             }
             Widgets.EndScrollView();
-            var result = (selectedMaterial != null && floorsByMaterial.ContainsKey(selectedMaterial)) ? floorsByMaterial[selectedMaterial] : new List<Designator>();
+            var result = (selectedMaterial != null && cachedFloorsByMaterial.ContainsKey(selectedMaterial)) ? cachedFloorsByMaterial[selectedMaterial] : new List<Designator>();
             if (selectedMaterial?.def != null)
             {
                 foreach (var designator in result)
@@ -652,6 +733,19 @@ namespace BetterArchitect
             return groupByTechLevel ? DrawGroupedGrid(outRect, designators) : DrawFlatGrid(outRect, designators, category);
         }
 
+        private static int LayoutRow(int index, int perRow, int rowCount, bool bottomUp)
+        {
+            var row = index / perRow;
+            return bottomUp ? rowCount - 1 - row : row;
+        }
+
+        private static Rect AnchorToBottom(Rect rect, float contentHeight, bool bottomUp)
+        {
+            if (!bottomUp) return rect;
+            var fitted = Mathf.Min(rect.height, contentHeight);
+            return new Rect(rect.x, rect.yMax - fitted, rect.width, fitted);
+        }
+
         private static Designator DrawFlatGrid(Rect rect, List<Designator> designators, DesignationCategoryDef category)
         {
             bool isEditModeEnabled = IsEditModeEnabledFor(category);
@@ -666,9 +760,12 @@ namespace BetterArchitect
             var gizmosPerRow = Mathf.Max(1, Mathf.FloorToInt(availableWidth / (gizmoSize + gizmoSpacing)));
             var rowCount = Mathf.CeilToInt((float)designators.Count / gizmosPerRow);
             var rowHeight = gizmoSize + gizmoSpacing + 5f;
+            var bottomUp = BetterArchitectSettings.fillBottomUp && !isEditModeEnabled;
             var viewRect = new Rect(0, 0, rect.width - 16f, rowCount * rowHeight).ExpandedBy(3f);
             viewRect.x += 1f;
             viewRect.width -= 7f;
+            ReportRequiredMenuHeight(viewRect.height + 30f);
+            rect = AnchorToBottom(rect, viewRect.height, bottomUp);
             Designator mouseoverGizmo = null;
             Designator interactedGizmo = null;
             Designator floatMenuGizmo = null;
@@ -679,7 +776,7 @@ namespace BetterArchitect
             
             for (int i = 0; i < designators.Count; i++)
             {
-                int row = i / gizmosPerRow;
+                int row = LayoutRow(i, gizmosPerRow, rowCount, bottomUp);
                 int col = i % gizmosPerRow;
                 var designator = designators[i];
                 var parms = new GizmoRenderParms
@@ -701,7 +798,7 @@ namespace BetterArchitect
             }
             if (BetterArchitectSettings.debugShowUiOrder)
             {
-                DebugUiOrderOverlay.DrawBadges(designators, Vector2.zero, gizmosPerRow, gizmoSize, gizmoSpacing, rowHeight);
+                DebugUiOrderOverlay.DrawBadges(designators, Vector2.zero, gizmosPerRow, gizmoSize, gizmoSpacing, rowHeight, rowCount, bottomUp);
             }
             ProcessGizmoInteractions(interactedGizmo, floatMenuGizmo, interactedEvent);
             
@@ -723,6 +820,7 @@ namespace BetterArchitect
             var rowHeight = gizmoSize + gizmoSpacing + 5f;
             var viewRectWidth = rect.width - 16f;
             var gizmosPerRow = Mathf.Max(1, Mathf.FloorToInt(viewRectWidth / (gizmoSize + gizmoSpacing)));
+            var bottomUp = BetterArchitectSettings.fillBottomUp;
 
             float totalHeight = 0f;
             foreach (var group in groupedDesignators)
@@ -735,6 +833,8 @@ namespace BetterArchitect
 
             var viewRect = new Rect(0, 0, viewRectWidth, totalHeight);
             viewRect.x -= 3f;
+            ReportRequiredMenuHeight(totalHeight + 30f);
+            rect = AnchorToBottom(rect, totalHeight, bottomUp);
             Designator mouseoverGizmo = null;
             Designator interactedGizmo = null;
             Designator floatMenuGizmo = null;
@@ -754,9 +854,10 @@ namespace BetterArchitect
                 Widgets.DrawLineHorizontal(0, currentY, viewRect.width);
                 currentY += 10;
                 var groupItems = group.ToList();
+                int rowCount = Mathf.CeilToInt((float)groupItems.Count / gizmosPerRow);
                 for (int i = 0; i < groupItems.Count; i++)
                 {
-                    int row = i / gizmosPerRow;
+                    int row = LayoutRow(i, gizmosPerRow, rowCount, bottomUp);
                     int col = i % gizmosPerRow;
                     var designator = groupItems[i];
                     var parms = new GizmoRenderParms
@@ -778,9 +879,8 @@ namespace BetterArchitect
                 }
                 if (BetterArchitectSettings.debugShowUiOrder)
                 {
-                    DebugUiOrderOverlay.DrawBadges(groupItems, new Vector2(0f, currentY), gizmosPerRow, gizmoSize, gizmoSpacing, rowHeight);
+                    DebugUiOrderOverlay.DrawBadges(groupItems, new Vector2(0f, currentY), gizmosPerRow, gizmoSize, gizmoSpacing, rowHeight, rowCount, bottomUp);
                 }
-                int rowCount = Mathf.CeilToInt((float)groupItems.Count / gizmosPerRow);
                 currentY += rowCount * rowHeight + gizmoSpacing;
             }
             ProcessGizmoInteractions(interactedGizmo, floatMenuGizmo, interactedEvent);
@@ -992,7 +1092,9 @@ namespace BetterArchitect
             var columnWidth = (outRect.width - 16f - (columns - 1) * gizmoSpacing) / columns;
 
             var rowCount = Mathf.CeilToInt((float)designators.Count / columns);
+            var bottomUp = BetterArchitectSettings.fillBottomUp && !isEditModeEnabled;
             var viewRect = new Rect(0, 0, outRect.width - 16f, rowCount * rowHeight);
+            outRect = AnchorToBottom(outRect, viewRect.height, bottomUp);
 
             Designator mouseoverGizmo = null;
             Designator interactedGizmo = null;
@@ -1004,7 +1106,7 @@ namespace BetterArchitect
             
             for (var i = 0; i < designators.Count; i++)
             {
-                int row = i / columns;
+                int row = LayoutRow(i, columns, rowCount, bottomUp);
                 int col = i % columns;
                 var xPos = col * (gizmoSize + gizmoSpacing);
                 var yPos = row * rowHeight;
@@ -1027,7 +1129,7 @@ namespace BetterArchitect
             }
             if (BetterArchitectSettings.debugShowUiOrder)
             {
-                DebugUiOrderOverlay.DrawBadges(designators, Vector2.zero, columns, gizmoSize, gizmoSpacing, rowHeight);
+                DebugUiOrderOverlay.DrawBadges(designators, Vector2.zero, columns, gizmoSize, gizmoSpacing, rowHeight, rowCount, bottomUp);
             }
             ProcessGizmoInteractions(interactedGizmo, floatMenuGizmo, interactedEvent);
             
@@ -1359,11 +1461,7 @@ namespace BetterArchitect
 
         private static System.Type mainTabWindowMayaMenuType;
         private static System.Reflection.FieldInfo editModeField;
-        private static System.Type dubUtilsType;
-        private static System.Reflection.MethodInfo getDesignatorKeyMethod;
-        private static System.Type dubsMintMenusModType;
-        private static System.Reflection.PropertyInfo settingsProperty;
-        private static System.Reflection.MethodInfo toggleDesMethod;
+        private static System.Reflection.MethodInfo mintWheelAssignMethod;
         private static System.Reflection.MethodInfo refreshDesignatorCachesMethod;
         private static bool? _dubsMintMenusActive;
         public static bool DubsMintMenusActive => _dubsMintMenusActive ??= ModsConfig.IsActive("Dubwise.DubsMintMenus");
@@ -1397,42 +1495,16 @@ namespace BetterArchitect
                     return;
                 }
 
-                dubUtilsType = AccessTools.TypeByName("DubsMintMenus.DubUtils");
-                if (dubUtilsType == null)
+                var mintWheelType = AccessTools.TypeByName("DubsMintMenus.MintWheel");
+                if (mintWheelType == null)
                 {
-                    Log.Error("InitializeDubsMintMenusReflection: dubUtilsType is null");
+                    Log.Error("InitializeDubsMintMenusReflection: mintWheelType is null");
                     return;
                 }
-                getDesignatorKeyMethod = AccessTools.Method(dubUtilsType, "GetDesignatorKey");
-                if (getDesignatorKeyMethod == null)
+                mintWheelAssignMethod = AccessTools.Method(mintWheelType, "Assign");
+                if (mintWheelAssignMethod == null)
                 {
-                    Log.Error("InitializeDubsMintMenusReflection: getDesignatorKeyMethod is null");
-                    return;
-                }
-
-                dubsMintMenusModType = AccessTools.TypeByName("DubsMintMenus.DubsMintMenusMod");
-                if (dubsMintMenusModType == null)
-                {
-                    Log.Error("InitializeDubsMintMenusReflection: dubsMintMenusModType is null");
-                    return;
-                }
-                settingsProperty = AccessTools.Property(dubsMintMenusModType, "Settings");
-                if (settingsProperty == null)
-                {
-                    Log.Error("InitializeDubsMintMenusReflection: settingsProperty is null");
-                    return;
-                }
-
-                var settingsType = AccessTools.TypeByName("DubsMintMenus.Settings");
-                if (settingsType == null)
-                {
-                    Log.Error("InitializeDubsMintMenusReflection: settingsType is null");
-                    return;
-                }
-                toggleDesMethod = AccessTools.Method(settingsType, "ToggleDes");
-                if (toggleDesMethod == null)
-                {
-                    Log.Error("InitializeDubsMintMenusReflection: toggleDesMethod is null");
+                    Log.Error("InitializeDubsMintMenusReflection: mintWheelAssignMethod is null");
                     return;
                 }
             }
@@ -1458,9 +1530,7 @@ namespace BetterArchitect
         {
             try
             {
-                var key = getDesignatorKeyMethod.Invoke(null, new object[] { designator }) as string;
-                var settings = settingsProperty.GetValue(null);
-                toggleDesMethod.Invoke(settings, new object[] { key });
+                mintWheelAssignMethod.Invoke(null, new object[] { designator });
                 refreshDesignatorCachesMethod.Invoke(null, null);
             }
             catch (Exception ex)
