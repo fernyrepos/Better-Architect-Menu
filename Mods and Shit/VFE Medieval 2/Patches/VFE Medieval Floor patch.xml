@@ -13,6 +13,7 @@
 
     <!-- Floor Coverings -->
     <Operation Class="PatchOperationAdd">
+        <success>Always</success>
         <xpath>Defs/ThingDef[defName="VFEM2_Viking_Slab_Medium" or defName="VFEM2_Viking_Slab_Broad"]</xpath>
         <value>
             <designationCategory>Ferny_FloorsStone</designationCategory>
