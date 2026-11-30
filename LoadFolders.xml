@@ -163,7 +163,7 @@
     <li IfModActive="tribalcrib.mod">Mods and Shit/Tribal Crib</li>
     <li IfModActive="nightmare.aquariums">Mods and Shit/Aquariums</li>
     <li IfModActive="vanillaracesexpanded.sanguophage">Mods and Shit/VRE Sanguophage</li>
-    <li IfModActive="vanillaexpanded.recycling">Mods and Shit/VE Recycling</li>
+    <li IfModActiveAll="vanillaexpanded.recycling,Ludeon.Rimworld.Biotech">Mods and Shit/VE Recycling</li>
     <li IfModActive="zal.snowcrawler">Mods and Shit/Snow Crawler</li>
     <li IfModActive="vanillaracesexpanded.waster">Mods and Shit/VRE Wasters</li>
     <li IfModActive="vanillaexpanded.temperature">Mods and Shit/VE Temperature</li>
