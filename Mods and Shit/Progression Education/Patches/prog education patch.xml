@@ -20,6 +20,7 @@
                 </Operation>
 
                 <Operation Class="PatchOperationReplace">
+                    <success>Always</success>
                     <xpath>/Defs/ThingDef[defName="SchoolDesk"]/designationCategory</xpath>
                     <value>
                     <designationCategory>Ferny_Education</designationCategory>
@@ -27,6 +28,7 @@
                 </Operation>
 
                 <Operation Class="PatchOperationReplace">
+                    <success>Always</success>
                     <xpath>/Defs/ThingDef[defName="Blackboard"]/designationCategory</xpath>
                     <value>
                     <designationCategory>Ferny_Education</designationCategory>
