@@ -38,15 +38,16 @@ namespace BetterArchitect
         private void ApplyHarmonyPatches()
         {
             Harmony harmonyInstance = new Harmony("BetterArchitectMod");
+            var assembly = typeof(BetterArchitectMod).Assembly;
 
             foreach (string category in PatchCategories)
             {
                 bool modIsActive = ModLister.GetActiveModWithIdentifier(category) != null;
                 if (modIsActive)
-                    harmonyInstance.PatchCategory(category);
+                    harmonyInstance.PatchCategory(assembly, category);
             }
 
-            harmonyInstance.PatchAllUncategorized();
+            harmonyInstance.PatchAllUncategorized(assembly);
         }
 
         public override void DoSettingsWindowContents(Rect inRect)

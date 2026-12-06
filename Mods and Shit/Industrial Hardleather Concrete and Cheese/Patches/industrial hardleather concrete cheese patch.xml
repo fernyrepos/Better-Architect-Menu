@@ -11,7 +11,7 @@
 
   <Operation Class="PatchOperationReplace">
     <success>Always</success>
-    <xpath>Defs/ThingDef[defName="talias_EletricConcreteMaker"]/designationCategory</xpath>
+    <xpath>Defs/ThingDef[defName="talias_ElectricConcreteMaker"]/designationCategory</xpath>
     <value>
       <designationCategory>Ferny_ProcessingProduction</designationCategory>
     </value>
@@ -19,7 +19,7 @@
 
   <Operation Class="PatchOperationReplace">
     <success>Always</success>
-    <xpath>Defs/ThingDef[defName="talias_EletricLeatherBoilpot"]/designationCategory</xpath>
+    <xpath>Defs/ThingDef[defName="talias_ElectricLeatherBoilpot"]/designationCategory</xpath>
     <value>
       <designationCategory>Ferny_ProcessingProduction</designationCategory>
     </value>

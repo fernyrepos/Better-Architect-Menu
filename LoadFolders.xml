@@ -383,6 +383,7 @@
     <li IfModActive="rx97.mapvehicles">Mods and Shit/RX97 Simple Raft</li>
     <li IfModActive="mo.technicalvehicles">Mods and Shit/Technical Vehicles</li>
     <li IfModActive="mo.technicalmapvehicles">Mods and Shit/Technical Map Vehicles</li>
+    <li IfModActive="mrhydralisk.voepowergrid">Mods and Shit/VE Outposts Power Grid</li>
     <li IfModActive="oels.vehiclemapframework,oels.vehiclemapframework.dev">Mods and Shit/Vehicle Map Framework</li>
     <li IfModActive="mingtuwuxiang.fishingdecorative">Mods and Shit/MUS FishingDecorative</li>                              <!-- Progression: Aesthetics compat -->
     <li IfModActive="mingtuwuxiang.gothicdecorative">Mods and Shit/MUS Gothicstyle Vampire Furniture</li>                   <!-- Progression: Aesthetics compat -->
@@ -397,7 +398,7 @@
     <li IfModActive="deon.rimtek.docmate">Mods and Shit/RimTek DocMate</li>
     <li IfModActive="trigger.building.voidextractor">Mods and Shit/Void Extractor</li>
     <li IfModActive="jerry.boulder">Mods and Shit/Pioneer Rock</li>
-    <li IfModActive="jahv.spacervehicleshal.continued">Mods and Shit/Titan Vehicles</li>
+    <li IfModActive="jahv.spacervehicleshal.continued,zal.spacervehicleshal">Mods and Shit/Titan Vehicles</li>
     <li IfModActive="tractor.therealcaptrex">Mods and Shit/Tractor</li>
     <li IfModActive="badoaks.campfirestews">Mods and Shit/Campfire Stews</li>
     <li IfModActive="sbz.neatstorageworkbenchshelf">Mods and Shit/Workbench Shelf</li>
@@ -1128,6 +1129,8 @@
     <li IfModActive="OskarPotocki.VFE.Ultratech">Mods and Shit/VFE Ultratech</li>
     <li IfModActiveAll="GMMP.Market,adaptive.storage.framework">Mods and Shit/Gerrymons Misc Props Market</li>
     <li IfModActive="OELS.MapVehicles.OceanExpansion">Mods and Shit/Map Vehicles Ocean Expansion</li>
+    <li IfModActiveAll="ferny.progressionwaste,VanillaExpanded.VFECore,adaptive.storage.framework">Mods and Shit/Progression Waste</li>
+    <li IfModActiveAll="ferny.progressionwaste,OskarPotocki.VanillaVehiclesExpanded">Mods and Shit/Progression Waste Garbage Truck</li>
     <!-- (Add new mods here ^^^^^) -->
       <li IfModActive="ICC.FOV.ORBITER">Mods and Shit/Faction - Orbiters</li>
     <li IfModActive="lemore.loadoutcabinet">Mods and Shit/Loadout Cabinet Exosuit Framework Addon</li>
