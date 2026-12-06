@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+	<!-- The MigCorp skipdoor is Skiptech's only Architect buildable (the archotech skipdoor is loot/trade only). -->
+	<Operation Class="PatchOperationReplace">
+		<success>Always</success>
+		<xpath>Defs/ThingDef[defName="MigcorpSkipdoor"]/designationCategory</xpath>
+		<value>
+			<designationCategory>Ferny_Skiptech</designationCategory>
+		</value>
+	</Operation>
+</Patch>

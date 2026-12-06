@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+    <!-- Buildable Terrain's top-level "terraforming" tab (soil, sand, water, smoothed stone...) becomes a Floors subcategory.
+         Not to be confused with BAM's own Ferny_Terraforming (under Temperature/"Area").
+         Its icon is Textures/UI/ArchitectIcons/Default/terraforming.png (copy of Ferny_Terraforming.png). -->
+    <Operation Class="PatchOperationAddModExtension">
+        <success>Always</success>
+        <xpath>Defs/DesignationCategoryDef[defName="terraforming"]</xpath>
+        <value>
+            <li Class="BetterArchitect.NestedCategoryExtension">
+                <parentCategory>Floors</parentCategory>
+            </li>
+        </value>
+    </Operation>
+</Patch>

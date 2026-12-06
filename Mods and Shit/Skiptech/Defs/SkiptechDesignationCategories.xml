@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+	<!-- Skiptech subcategory under Transport. Icon: Textures/UI/ArchitectIcons/Default/Ferny_Skiptech.png -->
+	<DesignationCategoryDef>
+		<defName>Ferny_Skiptech</defName>
+		<label>Skiptech</label>
+		<description>Build skip-based teleportation.</description>
+		<order>7</order>
+		<specialDesignatorClasses>
+			<li>Designator_Cancel</li>
+			<li>Designator_Deconstruct</li>
+		</specialDesignatorClasses>
+		<modExtensions>
+			<li Class="BetterArchitect.NestedCategoryExtension">
+				<parentCategory>Ferny_Transport</parentCategory>
+			</li>
+		</modExtensions>
+	</DesignationCategoryDef>
+</Defs>

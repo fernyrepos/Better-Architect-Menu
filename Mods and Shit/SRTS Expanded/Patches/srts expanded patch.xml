@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+    <!-- SRTS Expanded's category becomes a Transport subcategory (planetary travel, not space).
+         Its rocket icon is Textures/UI/ArchitectIcons/Default/SRTS_Expanded.png. -->
+    <Operation Class="PatchOperationAddModExtension">
+        <success>Always</success>
+        <xpath>Defs/DesignationCategoryDef[defName="SRTS_Expanded"]</xpath>
+        <value>
+            <li Class="BetterArchitect.NestedCategoryExtension">
+                <parentCategory>Ferny_Transport</parentCategory>
+            </li>
+        </value>
+    </Operation>
+</Patch>
