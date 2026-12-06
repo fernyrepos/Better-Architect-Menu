@@ -48,7 +48,6 @@
 		<designationCategory>Ferny_SpaceProduction</designationCategory>
 	</value>
 </Operation>
-
 <Operation Class="PatchOperationConditional">
 	<xpath>Defs/ThingDef[defName="LTS_CompactDroneTinkeringBench"]/designationCategory</xpath>
 	<match Class="PatchOperationReplace">
@@ -57,5 +56,10 @@
 			<designationCategory>Ferny_SpaceProduction</designationCategory>
 		</value>
 	</match>
+</Operation><Operation Class="PatchOperationReplace">
+    <xpath>Defs/ThingDef[defName="LTS_CompactWritingTable"]/designationCategory</xpath>
+    <value>
+        <designationCategory>Ferny_SpaceProduction</designationCategory>
+    </value>
 </Operation>
 </Patch>
