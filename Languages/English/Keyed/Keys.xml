@@ -3,6 +3,13 @@
 
 	<BA.Free>Free</BA.Free>
 	<BA.GroupByTechLevel>Group by Tech Level</BA.GroupByTechLevel>
+	<BA.GroupByTooltip>Group by...</BA.GroupByTooltip>
+	<BA.GroupNone>No grouping</BA.GroupNone>
+	<BA.GroupByMod>Group by Mod</BA.GroupByMod>
+	<BA.GroupByConsidered>Group by Considered</BA.GroupByConsidered>
+	<BA.ConsideredFine>Fine</BA.ConsideredFine>
+	<BA.ConsideredNormal>Normal</BA.ConsideredNormal>
+	<BA.GroupOther>Other</BA.GroupOther>
 	<BA.MenuHeight>Menu height</BA.MenuHeight>
 	<BA.HideOnSelection>Hide on building selection</BA.HideOnSelection>
 	<BA.HideOnSelectionTooltip>When building is selected, fully hide the menu.</BA.HideOnSelectionTooltip>

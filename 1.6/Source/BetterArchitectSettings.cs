@@ -17,6 +17,9 @@ namespace BetterArchitect
         public static bool debugShowUiOrder;
         public static float backgroundAlpha = 0.42f;
         public static Dictionary<string, SortSettings> sortSettingsPerCategory = new Dictionary<string, SortSettings>();
+        // Per-category GroupMode, stored as its int value.
+        public static Dictionary<string, int> groupModePerCategory = new Dictionary<string, int>();
+        // Old on/off Tech Level toggle. Only read to migrate older saves, then cleared.
         public static Dictionary<string, bool> groupByTechLevelPerCategory = new Dictionary<string, bool>();
         public static bool editMode;
         public static int editModeSchemaVersion = 1;
@@ -47,6 +50,7 @@ namespace BetterArchitect
 
             Scribe_Collections.Look(ref sortSettingsPerCategory, "sortSettingsPerCategory", LookMode.Value, LookMode.Deep);
             Scribe_Collections.Look(ref groupByTechLevelPerCategory, "groupByTechLevelPerCategory", LookMode.Value, LookMode.Value);
+            Scribe_Collections.Look(ref groupModePerCategory, "groupModePerCategory", LookMode.Value, LookMode.Value);
             Scribe_Values.Look(ref editMode, "editMode", false);
             Scribe_Values.Look(ref editModeSchemaVersion, "editModeSchemaVersion", 1);
             Scribe_Collections.Look(ref parentOverrides, "parentOverrides", LookMode.Value, LookMode.Deep);
@@ -56,6 +60,16 @@ namespace BetterArchitect
             {
                 sortSettingsPerCategory ??= new Dictionary<string, SortSettings>();
                 groupByTechLevelPerCategory ??= new Dictionary<string, bool>();
+                groupModePerCategory ??= new Dictionary<string, int>();
+                // Migrate the old Tech Level toggle: "on" becomes GroupMode.TechLevel.
+                foreach (var pair in groupByTechLevelPerCategory)
+                {
+                    if (pair.Value && !groupModePerCategory.ContainsKey(pair.Key))
+                    {
+                        groupModePerCategory[pair.Key] = (int)GroupMode.TechLevel;
+                    }
+                }
+                groupByTechLevelPerCategory.Clear();
                 parentOverrides ??= new Dictionary<string, ParentOverride>();
                 categoryOverrides ??= new Dictionary<string, CategoryOverride>();
                 skippedParentCategoryIds ??= new List<string>();

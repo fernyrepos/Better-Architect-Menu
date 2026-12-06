@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+    <!-- M-13 Power sits under Resources (VCHE_PipeNetworks) next to Electricity.
+         Its bolt icon is Textures/UI/ArchitectIcons/Default/M13Power.png (copy of Power.png). -->
+    <Operation Class="PatchOperationAddModExtension">
+        <success>Always</success>
+        <xpath>Defs/DesignationCategoryDef[defName="M13Power"]</xpath>
+        <value>
+            <li Class="BetterArchitect.NestedCategoryExtension">
+                <parentCategory>VCHE_PipeNetworks</parentCategory>
+            </li>
+        </value>
+    </Operation>
+</Patch>

@@ -158,7 +158,7 @@
     <li IfModActive="oskarpotocki.vanillavehiclesexpanded">Mods and Shit/VE Vehicles</li>
     <li IfModActive="oskarpotocki.vanillavehiclesexpandedtier3">Mods and Shit/VE Vehicles Tier 3</li>
     <li IfModActive="chaotic.rvinterior">Mods and Shit/Vehicle Interior Framework</li>
-    <li IfModActive="defi.blueprints.fork">Mods and Shit/Blueprints</li>
+    <li IfModActive="defi.blueprints.fork,rimhunter.blueprints">Mods and Shit/Blueprints</li>
     <li IfModActive="ninagoblin.enhancedvatlearning">Mods and Shit/Enhanced Vat Learning</li>
     <li IfModActive="tribalcrib.mod">Mods and Shit/Tribal Crib</li>
     <li IfModActive="nightmare.aquariums">Mods and Shit/Aquariums</li>
@@ -1141,5 +1141,10 @@
     <li IfModActive="Skyl3lazer.DigitalStorage">Mods and Shit/Digital Storage</li>
     <li IfModActive="ODs.Tavern">Mods and Shit/Tavern</li>
     <li IfModActive="Teok25.ArchotechExpanded">Mods and Shit/Archotech Expanded</li>
+    <li IfModActive="GeneralM13.M13ChemFuelGenerators,GeneralM13.M13GeothermalGenerators,GeneralM13.M13SolarPanels,GeneralM13.M13WindTurbines,GeneralM13.M13WatermillGenerators">Mods and Shit/M-13 Power</li>
+    <li IfModActive="Shashlichnik.srtsexpanded">Mods and Shit/SRTS Expanded</li>
+    <li IfModActive="Buildable.Terrain">Mods and Shit/Buildable Terrain</li>
+    <li IfModActive="migcorp.skiptech">Mods and Shit/Skiptech</li>
+    <li IfModActive="cucumpear.storage">Mods and Shit/Storage Solutions</li>
 </v1.6>
 </loadFolders>

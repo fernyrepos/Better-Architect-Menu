@@ -697,7 +697,7 @@ namespace BetterArchitect
 
             if (isEditModeEnabled)
             {
-                BetterArchitectSettings.groupByTechLevelPerCategory[category.defName] = false;
+                BetterArchitectSettings.groupModePerCategory[category.defName] = (int)GroupMode.None;
                 BetterArchitectSettings.sortSettingsPerCategory[category.defName].SortBy = SortBy.Default;
             }
 
@@ -728,9 +728,9 @@ namespace BetterArchitect
                 return null;
             }
 
-            bool groupByTechLevel = BetterArchitectSettings.groupByTechLevelPerCategory.ContainsKey(category.defName) ? BetterArchitectSettings.groupByTechLevelPerCategory[category.defName] : false;
-            //designators = designators.Concat(designators).ToList();
-            return groupByTechLevel ? DrawGroupedGrid(outRect, designators) : DrawFlatGrid(outRect, designators, category);
+            var groupMode = GetEffectiveGroupModeFor(category, designators);
+            if (groupMode == GroupMode.None) return DrawFlatGrid(outRect, designators, category);
+            return DrawGroupedGrid(outRect, BuildDesignatorGroups(designators, groupMode));
         }
 
         private static int LayoutRow(int index, int perRow, int rowCount, bool bottomUp)
@@ -812,9 +812,8 @@ namespace BetterArchitect
             return mouseoverGizmo;
         }
 
-        private static Designator DrawGroupedGrid(Rect rect, List<Designator> designators)
+        private static Designator DrawGroupedGrid(Rect rect, List<DesignatorGroup> groupedDesignators)
         {
-            var groupedDesignators = designators.GroupBy(GetTechLevelFor).OrderByDescending(g => (int)g.Key).ToList();
             var gizmoSize = 75f;
             var gizmoSpacing = 5f;
             var rowHeight = gizmoSize + gizmoSpacing + 5f;
@@ -826,7 +825,7 @@ namespace BetterArchitect
             foreach (var group in groupedDesignators)
             {
                 totalHeight += 28f;
-                var groupItems = group.ToList();
+                var groupItems = group.Items;
                 int rowCount = Mathf.CeilToInt((float)groupItems.Count / gizmosPerRow);
                 totalHeight += rowCount * rowHeight + gizmoSpacing;
             }
@@ -847,13 +846,13 @@ namespace BetterArchitect
             foreach (var group in groupedDesignators)
             {
                 var headerRect = new Rect(0, currentY, viewRect.width, 24f);
-                GUI.color = GetColorFor(group.Key);
-                Widgets.Label(headerRect, group.Key.ToStringHuman().CapitalizeFirst());
+                GUI.color = group.Color;
+                Widgets.Label(headerRect, group.Label);
                 GUI.color = Color.white;
                 currentY += 20;
                 Widgets.DrawLineHorizontal(0, currentY, viewRect.width);
                 currentY += 10;
-                var groupItems = group.ToList();
+                var groupItems = group.Items;
                 int rowCount = Mathf.CeilToInt((float)groupItems.Count / gizmosPerRow);
                 for (int i = 0; i < groupItems.Count; i++)
                 {
@@ -889,6 +888,103 @@ namespace BetterArchitect
             return mouseoverGizmo;
         }
 
+        private static readonly string[] ConsideredLabelKeys = { "BA.ConsideredFine", "BA.ConsideredNormal", "BA.GroupOther" };
+
+        private static GroupMode GetGroupModeFor(DesignationCategoryDef category)
+        {
+            return BetterArchitectSettings.groupModePerCategory.TryGetValue(category.defName, out var mode)
+                ? (GroupMode)mode
+                : GroupMode.None;
+        }
+
+        // "Considered" only makes sense for terrain, and only when Royalty is active (it adds the FineFloor tag).
+        private static bool CanGroupByConsidered(List<Designator> designators)
+        {
+            return ModsConfig.IsActive("Ludeon.Rimworld.Royalty") && designators.Any(d => GetBuildableDefFrom(d) is TerrainDef);
+        }
+
+        // A saved mode can stop applying (e.g. Royalty got disabled), so fall back to no grouping in that case.
+        private static GroupMode GetEffectiveGroupModeFor(DesignationCategoryDef category, List<Designator> designators)
+        {
+            var mode = GetGroupModeFor(category);
+            if (mode == GroupMode.Considered && !CanGroupByConsidered(designators)) return GroupMode.None;
+            return mode;
+        }
+
+        private static List<FloatMenuOption> BuildGroupMenuOptions(DesignationCategoryDef category, List<Designator> designators)
+        {
+            var options = new List<FloatMenuOption>
+            {
+                new FloatMenuOption("BA.GroupNone".Translate(), () => SetGroupModeFor(category, GroupMode.None)),
+                new FloatMenuOption("BA.GroupByTechLevel".Translate(), () => SetGroupModeFor(category, GroupMode.TechLevel)),
+                new FloatMenuOption("BA.GroupByMod".Translate(), () => SetGroupModeFor(category, GroupMode.Mod)),
+            };
+            if (CanGroupByConsidered(designators))
+            {
+                options.Add(new FloatMenuOption("BA.GroupByConsidered".Translate(), () => SetGroupModeFor(category, GroupMode.Considered)));
+            }
+            return options;
+        }
+
+        private static void SetGroupModeFor(DesignationCategoryDef category, GroupMode mode)
+        {
+            BetterArchitectSettings.groupModePerCategory[category.defName] = (int)mode;
+            BetterArchitectSettings.Save();
+            SoundDefOf.Tick_High.PlayOneShotOnCamera();
+        }
+
+        // Splits designators into the labelled sections the grouped grid draws.
+        private static List<DesignatorGroup> BuildDesignatorGroups(List<Designator> designators, GroupMode mode)
+        {
+            switch (mode)
+            {
+                case GroupMode.TechLevel:
+                    return designators.GroupBy(GetTechLevelFor)
+                        .OrderByDescending(g => (int)g.Key)
+                        .Select(g => new DesignatorGroup
+                        {
+                            Label = g.Key.ToStringHuman().CapitalizeFirst(),
+                            Color = GetColorFor(g.Key),
+                            Items = g.ToList()
+                        }).ToList();
+                case GroupMode.Mod:
+                    return designators.GroupBy(GetModNameFor)
+                        .OrderBy(g => g.Key == "Core" ? 0 : 1)
+                        .ThenBy(g => g.Key)
+                        .Select(g => new DesignatorGroup { Label = g.Key, Items = g.ToList() })
+                        .ToList();
+                case GroupMode.Considered:
+                    return designators.GroupBy(GetConsideredIndex)
+                        .OrderBy(g => g.Key)
+                        .Select(g => new DesignatorGroup
+                        {
+                            Label = ConsideredLabelKeys[g.Key].Translate(),
+                            Color = g.Key == 0 ? new Color(1f, 0.9f, 0.6f) : Color.white,
+                            Items = g.ToList()
+                        }).ToList();
+                default:
+                    return new List<DesignatorGroup> { new DesignatorGroup { Items = designators } };
+            }
+        }
+
+        // Name of the mod that added the buildable, e.g. "Core", "Royalty", or the mod's own name.
+        private static string GetModNameFor(Designator d)
+        {
+            var mod = GetBuildableDefFrom(d)?.modContentPack;
+            return mod?.Name ?? "BA.GroupOther".Translate();
+        }
+
+        // 0 = Fine (FineFloor tag), 1 = Normal (Floor tag), 2 = anything else.
+        private static int GetConsideredIndex(Designator d)
+        {
+            if (GetBuildableDefFrom(d) is TerrainDef terrain && terrain.tags != null)
+            {
+                if (terrain.tags.Contains("FineFloor")) return 0;
+                if (terrain.tags.Contains("Floor")) return 1;
+            }
+            return 2;
+        }
+
         private static void DrawViewControls(Rect rect, DesignationCategoryDef category, List<Designator> designators)
         {
             var groupButtonRect = new Rect(rect.x, rect.y, rect.height, rect.height).ExpandedBy(-4f);
@@ -896,15 +992,13 @@ namespace BetterArchitect
             var toggleRect = new Rect(sortButtonRect.xMax + 4f, rect.y + 4f, groupButtonRect.height, groupButtonRect.height).ExpandedBy(2f);
             bool isBlueprintCategory = IsBlueprintCategory(category);
             bool isEditModeEnabled = IsEditModeEnabledFor(category);
-            bool groupByTechLevel = BetterArchitectSettings.groupByTechLevelPerCategory.ContainsKey(category.defName) ? BetterArchitectSettings.groupByTechLevelPerCategory[category.defName] : false;
+            var groupMode = GetEffectiveGroupModeFor(category, designators);
             if (Widgets.ButtonImage(groupButtonRect, Assets.GroupingIcon))
             {
-                BetterArchitectSettings.groupByTechLevelPerCategory[category.defName] = !groupByTechLevel;
-                BetterArchitectSettings.Save();
-                SoundDefOf.Tick_High.PlayOneShotOnCamera();
+                Find.WindowStack.Add(new FloatMenu(BuildGroupMenuOptions(category, designators)));
             }
-            if (groupByTechLevel) Widgets.DrawHighlight(groupButtonRect);
-            TooltipHandler.TipRegion(groupButtonRect, "BA.GroupByTechLevel".Translate());
+            if (groupMode != GroupMode.None) Widgets.DrawHighlight(groupButtonRect);
+            TooltipHandler.TipRegion(groupButtonRect, "BA.GroupByTooltip".Translate());
 
             if (!BetterArchitectSettings.sortSettingsPerCategory.ContainsKey(category.defName)) BetterArchitectSettings.sortSettingsPerCategory[category.defName] = new SortSettings();
             var settings = BetterArchitectSettings.sortSettingsPerCategory[category.defName];

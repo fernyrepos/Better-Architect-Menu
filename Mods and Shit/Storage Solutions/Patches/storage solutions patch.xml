@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Patch>
+	<!-- Storage Solutions adds a top-level "Storage" tab (CCP_StorageSolutions). Nest it under Store.
+	     With LWM's Deep Storage active, all its buildings get moved into Deep Storage at startup,
+	     so the subcategory is empty and BAM hides it. Without Deep Storage it shows under Store.
+	     Icon: Textures/UI/ArchitectIcons/Default/CCP_StorageSolutions.png (copy of Ferny_GeneralStorage.png). -->
+	<Operation Class="PatchOperationReplace">
+		<success>Always</success>
+		<xpath>Defs/DesignationCategoryDef[defName="CCP_StorageSolutions"]/label</xpath>
+		<value>
+			<label>Storage Solutions</label>
+		</value>
+	</Operation>
+	<Operation Class="PatchOperationAddModExtension">
+		<success>Always</success>
+		<xpath>Defs/DesignationCategoryDef[defName="CCP_StorageSolutions"]</xpath>
+		<value>
+			<li Class="BetterArchitect.NestedCategoryExtension">
+				<parentCategory>Ferny_Storage</parentCategory>
+			</li>
+		</value>
+	</Operation>
+</Patch>
