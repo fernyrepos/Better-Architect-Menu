@@ -72,9 +72,12 @@ Textures/UI/ArchitectIcons/Default/Ferny_Filth.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_Firefoam.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_Fixtures.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsCarpet.png.dds.split image:Default
+Textures/UI/ArchitectIcons/Default/Ferny_FloorsClean.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsConcrete.png.dds.split image:Default
+Textures/UI/ArchitectIcons/Default/Ferny_FloorsFree.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsMetal.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsStone.png.dds.split image:Default
+Textures/UI/ArchitectIcons/Default/Ferny_FloorsSynthetic.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsWood.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_FoodStorage.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_FoundationalProduction.png.dds.split image:Default
@@ -145,6 +148,7 @@ Textures/UI/ArchitectIcons/Default/Ferny_Transport.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_TransportInfrastructure.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_Traps.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_Ultrawatt.png.dds.split image:Default
+Textures/UI/ArchitectIcons/Default/Ferny_UndergroundStorage.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_UraniumNetwork.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_VehicleStorage.png.dds.split image:Default
 Textures/UI/ArchitectIcons/Default/Ferny_Walls.png.dds.split image:Default

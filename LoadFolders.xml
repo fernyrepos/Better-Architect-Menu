@@ -383,7 +383,6 @@
     <li IfModActive="rx97.mapvehicles">Mods and Shit/RX97 Simple Raft</li>
     <li IfModActive="mo.technicalvehicles">Mods and Shit/Technical Vehicles</li>
     <li IfModActive="mo.technicalmapvehicles">Mods and Shit/Technical Map Vehicles</li>
-    <li IfModActive="mrhydralisk.voepowergrid">Mods and Shit/VE Outposts Power Grid</li>
     <li IfModActive="oels.vehiclemapframework,oels.vehiclemapframework.dev">Mods and Shit/Vehicle Map Framework</li>
     <li IfModActive="mingtuwuxiang.fishingdecorative">Mods and Shit/MUS FishingDecorative</li>                              <!-- Progression: Aesthetics compat -->
     <li IfModActive="mingtuwuxiang.gothicdecorative">Mods and Shit/MUS Gothicstyle Vampire Furniture</li>                   <!-- Progression: Aesthetics compat -->

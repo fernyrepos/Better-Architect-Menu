@@ -72,9 +72,12 @@ Textures/UI/ArchitectIcons/Default/Ferny_Filth.png.dds.split 2654:63908943563220
 Textures/UI/ArchitectIcons/Default/Ferny_Firefoam.png.dds.split 1889:639089435632208878
 Textures/UI/ArchitectIcons/Default/Ferny_Fixtures.png.dds.split 1980:639204757283918119
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsCarpet.png.dds.split 1651:639106018736906398
+Textures/UI/ArchitectIcons/Default/Ferny_FloorsClean.png.dds.split 2667:639321249279742738
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsConcrete.png.dds.split 4742:639106018736907222
+Textures/UI/ArchitectIcons/Default/Ferny_FloorsFree.png.dds.split 1420:639321249279743343
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsMetal.png.dds.split 6857:639106018736907881
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsStone.png.dds.split 6423:639106018736908554
+Textures/UI/ArchitectIcons/Default/Ferny_FloorsSynthetic.png.dds.split 1264:639321249279744031
 Textures/UI/ArchitectIcons/Default/Ferny_FloorsWood.png.dds.split 5610:639106018736909205
 Textures/UI/ArchitectIcons/Default/Ferny_FoodStorage.png.dds.split 3113:639089435632209353
 Textures/UI/ArchitectIcons/Default/Ferny_FoundationalProduction.png.dds.split 2347:639089435632209820
@@ -145,10 +148,11 @@ Textures/UI/ArchitectIcons/Default/Ferny_Transport.png.dds.split 1061:6390894356
 Textures/UI/ArchitectIcons/Default/Ferny_TransportInfrastructure.png.dds.split 1301:639089435632238753
 Textures/UI/ArchitectIcons/Default/Ferny_Traps.png.dds.split 2135:639089435632239210
 Textures/UI/ArchitectIcons/Default/Ferny_Ultrawatt.png.dds.split 3344:639299747044595360
+Textures/UI/ArchitectIcons/Default/Ferny_UndergroundStorage.png.dds.split 690:639321249279744747
 Textures/UI/ArchitectIcons/Default/Ferny_UraniumNetwork.png.dds.split 2585:639089435632239646
 Textures/UI/ArchitectIcons/Default/Ferny_VehicleStorage.png.dds.split 2783:639089435632240075
 Textures/UI/ArchitectIcons/Default/Ferny_Walls.png.dds.split 2458:639089435632240497
-Textures/UI/ArchitectIcons/Default/Ferny_WasteStorage.png.dds.split 1597:639305335924054054
+Textures/UI/ArchitectIcons/Default/Ferny_WasteStorage.png.dds.split 1597:639321249302809862
 Textures/UI/ArchitectIcons/Default/Ferny_Weapons.png.dds.split 2459:639089435632240932
 Textures/UI/ArchitectIcons/Default/Ferny_Windows.png.dds.split 1415:639089435632241389
 Textures/UI/ArchitectIcons/Default/Ferny_WoodNetwork.png.dds.split 1165:639089435632241847
