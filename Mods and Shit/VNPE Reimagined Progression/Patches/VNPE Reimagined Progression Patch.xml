@@ -33,5 +33,57 @@
 			</li>
 		</operations>
 	</Operation>
-				
+
+	<!-- The @Name replacements above do not reach these defs in game (export of 28/11/2026),
+	     so each def gets its own category: Replace when it has one, Add otherwise. -->
+	<Operation Class="PatchOperationConditional">
+		<success>Always</success>
+		<xpath>Defs/ThingDef[defName="VNPERP_NutrientPasteProcessorCT" or defName="VNPERP_NutrientPasteProcessorST"]/designationCategory</xpath>
+		<match Class="PatchOperationReplace">
+			<xpath>Defs/ThingDef[defName="VNPERP_NutrientPasteProcessorCT" or defName="VNPERP_NutrientPasteProcessorST"]/designationCategory</xpath>
+			<value><designationCategory>Ferny_Kitchen</designationCategory></value>
+		</match>
+		<nomatch Class="PatchOperationAdd">
+			<xpath>Defs/ThingDef[defName="VNPERP_NutrientPasteProcessorCT" or defName="VNPERP_NutrientPasteProcessorST"]</xpath>
+			<value><designationCategory>Ferny_Kitchen</designationCategory></value>
+		</nomatch>
+	</Operation>
+	<Operation Class="PatchOperationConditional">
+		<success>Always</success>
+		<xpath>Defs/ThingDef[defName="VNPERP_NutrientPasteHungerSuppressor" or defName="VNPERP_NutrientPasteHungerSuppressorPT"]/designationCategory</xpath>
+		<match Class="PatchOperationReplace">
+			<xpath>Defs/ThingDef[defName="VNPERP_NutrientPasteHungerSuppressor" or defName="VNPERP_NutrientPasteHungerSuppressorPT"]/designationCategory</xpath>
+			<value><designationCategory>Ferny_NutrientPasteNetwork</designationCategory></value>
+		</match>
+		<nomatch Class="PatchOperationAdd">
+			<xpath>Defs/ThingDef[defName="VNPERP_NutrientPasteHungerSuppressor" or defName="VNPERP_NutrientPasteHungerSuppressorPT"]</xpath>
+			<value><designationCategory>Ferny_NutrientPasteNetwork</designationCategory></value>
+		</nomatch>
+	</Operation>
+
+
+	<!-- Ferny_Firefoam (paste-fed fire sprinkler, 1.7) -->
+	<Operation Class="PatchOperationReplace">
+		<success>Always</success>
+		<xpath>Defs/ThingDef[defName="VNPERP_WallNutrientPasteSprinkler"]/designationCategory</xpath>
+		<value><designationCategory>Ferny_Firefoam</designationCategory></value>
+	</Operation>
+	<Operation Class="PatchOperationAdd">
+		<success>Always</success>
+		<xpath>Defs/ThingDef[(defName="VNPERP_WallNutrientPasteSprinkler") and not(designationCategory)]</xpath>
+		<value><designationCategory>Ferny_Firefoam</designationCategory></value>
+	</Operation>
+
+	<!-- Ferny_Kitchen (nutrient paste printer, 1.7) -->
+	<Operation Class="PatchOperationReplace">
+		<success>Always</success>
+		<xpath>Defs/ThingDef[defName="VNPERP_NutrientPastePrinter"]/designationCategory</xpath>
+		<value><designationCategory>Ferny_Kitchen</designationCategory></value>
+	</Operation>
+	<Operation Class="PatchOperationAdd">
+		<success>Always</success>
+		<xpath>Defs/ThingDef[(defName="VNPERP_NutrientPastePrinter") and not(designationCategory)]</xpath>
+		<value><designationCategory>Ferny_Kitchen</designationCategory></value>
+	</Operation>
+
 </Patch>
